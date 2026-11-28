@@ -1,4 +1,8 @@
 import java.util.Objects;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Cliente registrado de la empresa.
@@ -16,6 +20,7 @@ public class Cliente implements Comparable<Cliente> {
     private String email;
     private String matricula;
     private TarjetaFidelizacion tarjeta;
+    private final Map<CampaniaPromocional, InscripcionCampania> inscripcionesCampania;
 
     /**
      * Crea un cliente usando el formato anterior, sin correo electrónico.
@@ -51,6 +56,7 @@ public class Cliente implements Comparable<Cliente> {
             this.email = emailNormalizado;
             this.matricula = normalizarOpcional(matricula);
             this.tarjeta = null;
+            this.inscripcionesCampania = new LinkedHashMap<>();
         } catch (IllegalArgumentException e) {
             System.err.println("No se pudo crear el cliente: " + e.getMessage());
             throw e;
@@ -171,6 +177,43 @@ public class Cliente implements Comparable<Cliente> {
 
     public TarjetaFidelizacion getTarjeta() {
         return tarjeta;
+    }
+
+    /**
+     * Registra internamente una inscripción creada por una campaña.
+     */
+    void registrarInscripcion(InscripcionCampania inscripcion) {
+        try {
+            Objects.requireNonNull(inscripcion, "La inscripción es obligatoria");
+            CampaniaPromocional campania = Objects.requireNonNull(
+                    inscripcion.getCampania(),
+                    "La campaña de la inscripción es obligatoria");
+            if (inscripcionesCampania.containsKey(campania)) {
+                throw new IllegalArgumentException(
+                        "El cliente ya está inscrito en esta campaña");
+            }
+            inscripcionesCampania.put(campania, inscripcion);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            System.err.println("No se pudo registrar la inscripción (" 
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Indica si el cliente está inscrito en la campaña indicada.
+     */
+    public boolean estaInscritoEn(CampaniaPromocional campania) {
+        return campania != null
+                && inscripcionesCampania.containsKey(campania);
+    }
+
+    /**
+     * Devuelve una vista de solo lectura de las inscripciones del cliente.
+     */
+    public Collection<InscripcionCampania> getInscripcionesCampania() {
+        return Collections.unmodifiableCollection(
+                inscripcionesCampania.values());
     }
 
     @Override
