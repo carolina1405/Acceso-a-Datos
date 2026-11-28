@@ -1,7 +1,8 @@
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.Objects;
 
-public class PagoRepostaje implements Comparable<PagoRepostaje>{
+public class PagoRepostaje extends Pago implements Comparable<PagoRepostaje>{
     //=========================================================
     //Atributos
     private int id, idCliente;
@@ -12,12 +13,14 @@ public class PagoRepostaje implements Comparable<PagoRepostaje>{
     //=========================================================
     //Constructor
     public PagoRepostaje(int id, int idCliente, LocalDate fecha, double importe, double litros, Combustible combustible) {
+        super();
         this.id = id;
         this.idCliente = idCliente;
         this.fecha = fecha;
         this.importe = importe;
         this.litros = litros;
         this.combustible = combustible;
+        establecerDatos(BigDecimal.valueOf(importe), null, null);
     }
     //=========================================================
     //Overrides de Comparable, equals y hashcode
@@ -82,8 +85,17 @@ public class PagoRepostaje implements Comparable<PagoRepostaje>{
         return importe;
     }
 
+    /**
+     * Devuelve el importe histórico también mediante el tipo común de pago.
+     */
+    @Override
+    public BigDecimal getImportePago() {
+        return BigDecimal.valueOf(importe);
+    }
+
     public void setImporte(double importe) {
         this.importe = importe;
+        establecerDatos(BigDecimal.valueOf(importe), null, null);
     }
 
     public double getLitros() {
