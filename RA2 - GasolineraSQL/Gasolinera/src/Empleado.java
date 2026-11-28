@@ -25,6 +25,7 @@ public class Empleado implements Comparable<Empleado> {
     private Gasolinera estacion;
     private Empleado supervisor;
     private final List<AsignacionFuncion> asignacionesFuncion = new ArrayList<>();
+    private final List<Incidencia> incidenciasResponsable = new ArrayList<>();
 
     //=========================================================
     //Constructores
@@ -67,14 +68,56 @@ public class Empleado implements Comparable<Empleado> {
     /**
      * Cambia únicamente la estación actual del empleado.
      */
-    public void cambiarEstacion(Gasolinera nuevaEstacion) {
+    public synchronized void cambiarEstacion(Gasolinera nuevaEstacion) {
         try {
-            this.estacion = Objects.requireNonNull(nuevaEstacion,
+            Gasolinera estacionValidada = Objects.requireNonNull(nuevaEstacion,
                     "La nueva estación es obligatoria");
-        } catch (NullPointerException e) {
-            System.err.println("No se pudo cambiar la estación del empleado: " + e.getMessage());
+            if (!incidenciasResponsable.isEmpty()
+                    && estacionValidada != estacion) {
+                throw new IllegalStateException(
+                        "Debe desasignar las incidencias antes de cambiar de estación");
+            }
+            this.estacion = estacionValidada;
+        } catch (IllegalStateException | NullPointerException e) {
+            System.err.println("No se pudo cambiar la estación del empleado ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
             throw e;
         }
+    }
+
+    /**
+     * Registra internamente una incidencia para la que este empleado es responsable.
+     */
+    synchronized void registrarIncidenciaResponsable(Incidencia incidencia) {
+        try {
+            Objects.requireNonNull(incidencia, "La incidencia es obligatoria");
+            if (incidencia.getEstacion() != estacion) {
+                throw new IllegalArgumentException(
+                        "El empleado y la incidencia deben pertenecer a la misma estación");
+            }
+            if (!incidenciasResponsable.contains(incidencia)) {
+                incidenciasResponsable.add(incidencia);
+            }
+        } catch (IllegalArgumentException | NullPointerException e) {
+            System.err.println("No se pudo registrar la incidencia del empleado ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Retira internamente la relación de responsabilidad de una incidencia.
+     */
+    synchronized void retirarIncidenciaResponsable(Incidencia incidencia) {
+        incidenciasResponsable.remove(incidencia);
+    }
+
+    /**
+     * Devuelve las incidencias de las que este empleado es responsable actualmente.
+     */
+    public synchronized List<Incidencia> getIncidenciasResponsable() {
+        return Collections.unmodifiableList(
+                new ArrayList<>(incidenciasResponsable));
     }
 
     /**

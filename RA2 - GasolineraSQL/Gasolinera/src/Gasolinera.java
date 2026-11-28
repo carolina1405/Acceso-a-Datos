@@ -1,6 +1,7 @@
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -18,6 +19,7 @@ public class Gasolinera implements Comparable<Gasolinera> {
     private LocalDate fechaApertura;
     private Ficha ficha; // Asignada una sola vez, dentro de darDeAlta(...); nunca expuesta para modificar.
     private final HashMap<Integer, Surtidor> surtidores = new HashMap<>();
+    private final Map<String, Incidencia> incidencias = new LinkedHashMap<>();
 
     //=========================================================
     //Constructor y alta del agregado
@@ -74,6 +76,35 @@ public class Gasolinera implements Comparable<Gasolinera> {
 
     public Map<Integer, Surtidor> getSurtidores() {
         return Collections.unmodifiableMap(new HashMap<>(surtidores));
+    }
+
+    /**
+     * Registra internamente una incidencia que pertenece a esta estación.
+     */
+    void registrarIncidencia(Incidencia incidencia) {
+        try {
+            Objects.requireNonNull(incidencia, "La incidencia es obligatoria");
+            if (incidencia.getEstacion() != this) {
+                throw new IllegalArgumentException(
+                        "La incidencia debe pertenecer a esta estación");
+            }
+            if (incidencias.containsKey(incidencia.getReferencia())) {
+                throw new IllegalArgumentException(
+                        "La referencia de incidencia ya está registrada en la estación");
+            }
+            incidencias.put(incidencia.getReferencia(), incidencia);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            System.err.println("No se pudo registrar la incidencia en la estación ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Devuelve una vista de solo lectura de las incidencias de la estación.
+     */
+    public Map<String, Incidencia> getIncidencias() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(incidencias));
     }
 
     //=========================================================
