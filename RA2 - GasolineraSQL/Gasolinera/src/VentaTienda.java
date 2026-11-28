@@ -266,6 +266,15 @@ public class VentaTienda {
     }
 
     /**
+     * Devuelve las devoluciones registradas para las líneas de este ticket.
+     */
+    public List<Devolucion> getDevoluciones() {
+        return lineas.values().stream()
+                .flatMap(linea -> linea.getDevoluciones().stream())
+                .toList();
+    }
+
+    /**
      * Devuelve el estado actual de cobro.
      */
     public EstadoCobroVenta getEstadoCobro() {
