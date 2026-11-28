@@ -1,5 +1,9 @@
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -17,6 +21,7 @@ public abstract class Producto implements Comparable<Producto> {
     private String descripcion;
     private BigDecimal precioVentaVigente;
     private EstadoComercializacion estado;
+    private final Map<Proveedor, AcuerdoSuministro> acuerdos;
 
     /**
      * Crea un producto activo en el catálogo.
@@ -48,6 +53,7 @@ public abstract class Producto implements Comparable<Producto> {
             this.precioVentaVigente = validarPrecio(precioVentaVigente);
             this.estado = Objects.requireNonNull(
                     estado, "El estado de comercialización es obligatorio");
+            this.acuerdos = new LinkedHashMap<>();
         } catch (IllegalArgumentException | NullPointerException e) {
             System.err.println("No se pudo crear el producto (" 
                     + e.getClass().getSimpleName() + "): " + e.getMessage());
@@ -206,6 +212,86 @@ public abstract class Producto implements Comparable<Producto> {
      */
     public boolean estaActivo() {
         return estado == EstadoComercializacion.ACTIVO;
+    }
+
+    /**
+     * Añade un proveedor y su acuerdo vigente al producto.
+     */
+    public void agregarAcuerdo(Proveedor proveedor,
+                               String referenciaProveedor,
+                               java.math.BigDecimal precioCompra,
+                               int plazoEntregaDias) {
+        try {
+            Objects.requireNonNull(proveedor, "El proveedor es obligatorio");
+            if (tieneAcuerdoCon(proveedor)) {
+                throw new IllegalArgumentException(
+                        "Ya existe un acuerdo vigente con este proveedor");
+            }
+            proveedor.agregarAcuerdo(
+                    this, referenciaProveedor, precioCompra, plazoEntregaDias);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            System.err.println("No se pudo añadir el acuerdo al producto ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Elimina un acuerdo impidiendo que quede sin proveedores el producto
+     * o el proveedor relacionado.
+     */
+    public void eliminarAcuerdo(Proveedor proveedor) {
+        try {
+            Objects.requireNonNull(proveedor, "El proveedor es obligatorio");
+            proveedor.eliminarAcuerdo(this);
+        } catch (IllegalArgumentException | IllegalStateException
+                 | NullPointerException e) {
+            System.err.println("No se pudo eliminar el acuerdo del producto ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Registra internamente un acuerdo creado desde un proveedor.
+     */
+    void registrarAcuerdo(AcuerdoSuministro acuerdo) {
+        try {
+            Objects.requireNonNull(acuerdo, "El acuerdo es obligatorio");
+            Proveedor proveedor = Objects.requireNonNull(
+                    acuerdo.getProveedor(),
+                    "El proveedor del acuerdo es obligatorio");
+            if (acuerdos.containsKey(proveedor)) {
+                throw new IllegalArgumentException(
+                        "Ya existe un acuerdo con este proveedor");
+            }
+            acuerdos.put(proveedor, acuerdo);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            System.err.println("No se pudo registrar el acuerdo ("
+                    + e.getClass().getSimpleName() + "): " + e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Elimina internamente el acuerdo relacionado con un proveedor.
+     */
+    void eliminarAcuerdoInterno(Proveedor proveedor) {
+        acuerdos.remove(proveedor);
+    }
+
+    /**
+     * Indica si existe un acuerdo vigente con el proveedor indicado.
+     */
+    public boolean tieneAcuerdoCon(Proveedor proveedor) {
+        return proveedor != null && acuerdos.containsKey(proveedor);
+    }
+
+    /**
+     * Devuelve una vista de solo lectura de los acuerdos del producto.
+     */
+    public Collection<AcuerdoSuministro> getAcuerdos() {
+        return Collections.unmodifiableCollection(acuerdos.values());
     }
 
     /**
