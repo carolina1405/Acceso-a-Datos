@@ -26,7 +26,7 @@ public class AlmacenamientoCSV implements Almacenamiento{
 
             if(Files.notExists(archivoClientes)){
                 Files.createFile(archivoClientes);
-                encabezado = "ID,Nombre,Teléfono,Matrícula\n";
+                encabezado = "Código Cliente,Nombre,Teléfono,Email,Matrícula\n";
                 Files.writeString(archivoClientes, encabezado);
             }
 
@@ -63,7 +63,7 @@ public class AlmacenamientoCSV implements Almacenamiento{
     @Override
     public void escribirClientes(List<Cliente> clientes) {
         ClienteConverter converter = new ClienteConverter(",");
-        encabezado = "ID,Nombre,Teléfono,Matrícula";
+        encabezado = "Código Cliente,Nombre,Teléfono,Email,Matrícula";
         List<String> escritura = new LinkedList<>();
 
         try{
