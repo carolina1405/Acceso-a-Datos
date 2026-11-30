@@ -5,6 +5,7 @@ import java.util.Objects;
  * Producto vendido a granel por kilogramos.
  */
 public class ProductoGranel extends Producto {
+    private static final int MAXIMA_PRECISION_PESADA = 6;
     private final int precisionPesada;
 
     /**
@@ -33,9 +34,11 @@ public class ProductoGranel extends Producto {
      */
     private int validarPrecisionPesada(int precisionPesada) {
         try {
-            if (precisionPesada < 0) {
+            if (precisionPesada < 0
+                    || precisionPesada > MAXIMA_PRECISION_PESADA) {
                 throw new IllegalArgumentException(
-                        "La precisión de pesada no puede ser negativa");
+                        "La precisión de pesada debe estar entre 0 y "
+                                + MAXIMA_PRECISION_PESADA + " decimales");
             }
             return precisionPesada;
         } catch (IllegalArgumentException e) {

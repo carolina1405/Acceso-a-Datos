@@ -12,7 +12,8 @@ public class AlmacenamientoJSON implements Almacenamiento{
     Path directorio;
     Path archivoClientes;
     Path archivoPagos;
-    String prefijo = "{\n\t[\n", sufijo = "\n\t]\n}";
+    private final String prefijo = "[\n";
+    private final String sufijo = "\n]";
 
     //CONSTRUCTOR
     public AlmacenamientoJSON(String directorio, String ficheroClientes, String ficheroPagos) {
@@ -47,8 +48,7 @@ public class AlmacenamientoJSON implements Almacenamiento{
         ClienteConverter converter = new ClienteConverter(",");
         try(Stream<String> stream = Files.lines(archivoClientes)){
             clientes = stream
-                    .skip(2)
-                    .filter(line -> !line.isBlank() && !line.trim().equals("]") && !line.trim().equals("}"))
+                    .filter(line -> esLineaDeContenido(line))
                     .map(converter.fromJSON())
                     .toList();
         }catch (IOException e){
@@ -77,8 +77,7 @@ public class AlmacenamientoJSON implements Almacenamiento{
         PagoConverter converter = new PagoConverter(",");
         try(Stream<String> stream = Files.lines(archivoPagos)){
             pagos = stream
-                    .skip(2)
-                    .filter(line -> !line.isBlank() && !line.trim().equals("]") && !line.trim().equals("}"))
+                    .filter(line -> esLineaDeContenido(line))
                     .map(converter.fromJSON())
                     .toList();
         }catch (IOException e){
@@ -99,5 +98,17 @@ public class AlmacenamientoJSON implements Almacenamiento{
         } catch (IOException e) {
             System.out.println("ERROR: "+e.getMessage());
         }
+    }
+
+    /**
+     * Ignora las líneas estructurales de los arrays JSON nuevos y heredados.
+     */
+    private boolean esLineaDeContenido(String linea) {
+        String contenido = linea.trim();
+        return !contenido.isEmpty()
+                && !contenido.equals("[")
+                && !contenido.equals("]")
+                && !contenido.equals("{")
+                && !contenido.equals("}");
     }
 }
